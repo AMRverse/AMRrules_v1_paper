@@ -1,0 +1,19 @@
+ruleID	organism	gene	drug	phenotype	clinical category
+AXY001	s__Achromobacter xylosoxidans	unknown	aztreonam	wildtype	R
+AXY002	s__Achromobacter xylosoxidans	unknown	cefepime	wildtype	R
+AXY003	s__Achromobacter xylosoxidans	unknown	cefotaxime	wildtype	R
+AXY004	s__Achromobacter xylosoxidans	unknown	ceftriaxone	wildtype	R
+AXY005	s__Achromobacter xylosoxidans	unknown	ertapenem	wildtype	R
+AXY006	s__Achromobacter xylosoxidans	unknown	tetracycline	wildtype	R
+AXY007	s__Achromobacter xylosoxidans	unknown	trimethoprim	wildtype	R
+EFC0050	s__Enterococcus faecalis	unknown	fusidic acid	wildtype	R
+EFC0051	s__Enterococcus faecalis	unknown	-	wildtype	R
+EFM0027	s__Enterococcus faecium	unknown	fusidic acid	wildtype	R
+EFM0028	s__Enterococcus faecium	unknown	-	wildtype	R
+NMN0001	s__Neisseria meningitidis	unknown	trimethoprim	wildtype	R
+PRM0003	s__Proteus mirabilis	unknown	polymyxin B	wildtype	R
+PRM0004	s__Proteus mirabilis	unknown	colistin	wildtype	R
+STA0001	s__Staphylococcus aureus	unknown	ceftazidime	wildtype	R
+STR0001	g__Streptococcus	unknown	fusidic acid	wildtype	R
+STR0002	g__Streptococcus	unknown	ceftazidime	wildtype	R
+STR0003	g__Streptococcus	unknown	-	wildtype	R

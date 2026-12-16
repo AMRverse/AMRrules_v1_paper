@@ -7,6 +7,7 @@ date: "2026-10-08"
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
+library(patchwork)
 ```
 
 ``` {r}
@@ -24,8 +25,13 @@ times <- read_tsv("AMRrules_timings.tsv") %>%
                               ))
 
 # shape of runtime curve per organism
-linear_per_orgn <- times %>% ggplot(aes(x=size, y=elapsed_sec, colour=organism)) + geom_point() + geom_smooth(method = "lm", se = FALSE, linewidth=0.5) + theme_bw() + labs(x="No. samples", y="Time (s)", colour="Organism", title="a) Runtime vs number of samples, stratified by organism") 
+linear_per_orgn <- times %>% ggplot(aes(x=size, y=elapsed_sec, colour=organism)) + geom_point() + geom_smooth(method = "lm", se = FALSE, linewidth=0.5) + theme_bw() + labs(x="No. samples", y="Time (s)", colour="Organism", title="Runtime vs number of samples, stratified by organism") 
 
+ggsave("Fig6_Runtime.pdf", width=10.5, height=5)
+ggsave("Fig6_Runtime.png", width=10.5, height=5)
+```
+
+``` {r}
 # impact of number of markers on runtime, within each organism (which each have a unique but fixed rule count)
 not_linear_per_marker_withinorg <- times %>% 
   filter(size==1000) %>% 
@@ -35,7 +41,7 @@ not_linear_per_marker_withinorg <- times %>%
   theme_bw() +
   theme(legend.position="none") + 
   xlim(c(0,20000)) + ylim(1.8,4)+
-  labs(x="No. AMR markers", y="Time (s)", title="c) Runtime vs no. AMR markers", subtitle="for subsets of n=1000 samples")
+  labs(x="No. AMR markers", y="Time (s)", title="b) Runtime vs no. AMR markers", subtitle="for subsets of n=1000 samples")
 
 # summarise times one row per organism
 org_summary <- times %>%
@@ -60,15 +66,15 @@ associated_rulecount <- org_summary %>% ggplot(aes(x=n_rules, y=sec_per_1000, la
   theme_bw() +
   theme(legend.position="none") + 
   xlim(c(0,500)) + ylim(1.8,4)+
-  labs(x="No. rules defined", y="Time (s)", title="b) Runtime vs no. rules defined", subtitle="for subsets of n=1000 samples")
+  labs(x="No. rules defined", y="Time (s)", title="a) Runtime vs no. rules defined", subtitle="for subsets of n=1000 samples")
   
 
-(linear_per_orgn / ( associated_rulecount + not_linear_per_marker_withinorg)) + plot_layout(guides="collect")
+(associated_rulecount + not_linear_per_marker_withinorg) + plot_layout(guides="collect")
 ```
 
 ``` {r}
-ggsave("Runtime_figure.pdf", width=10.5, height=8)
-ggsave("Runtime_figure.png", width=10.5, height=8)
+ggsave("Additional_file_6_runtime_figure.pdf", width=10.5, height=5)
+ggsave("Additional_file_6_runtime_figure.png", width=10.5, height=5)
 ```
 
 # regression lines

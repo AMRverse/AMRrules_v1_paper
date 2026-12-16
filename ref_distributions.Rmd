@@ -1,0 +1,245 @@
+---
+title: "AMRrules ref distributions"
+output: html_document
+date: "2026-12-04"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(patchwork)
+library(AMR)
+library(AMRgen)
+```
+
+# fetch reference MIC distributions from EUCAST
+``` {r}
+amp_ec <- get_eucast_amr_distribution(ab="ampicillin", mo="Escherichia coli")
+amp_kp <- get_eucast_amr_distribution(ab="ampicillin", mo="Klebsiella pneumoniae")
+```
+
+# pseudo colour reference distributions assuming core genes 
+``` {r}
+amp_kp_plot_pseudo <- amp_kp %>% slice((7:19)) %>% 
+  mutate(bla="blaSHV") %>%
+  ggplot(aes(x=mic, y=count, fill=bla)) + 
+  annotate("rect",
+           xmin = log2(0.125),
+           xmax = log2(512),
+           ymin = 1,
+           ymax = Inf,
+           fill = "grey",
+           alpha = 0.2) +
+  geom_col() + 
+  labs(subtitle=expression(italic("Klebsiella pneumoniae") * " (no ECOFF)"), 
+       x="", y="Isolates", fill="Core beta-lactamase\n(presence assumed)") +
+  theme_bw() +
+  theme(axis.text.x = element_blank(),
+        axis.ticks.x = element_blank()) + 
+  scale_x_mic(limits = c(0.125, 512)) + 
+  scale_fill_manual(values=c("skyblue"), 
+                    labels = c(expression(paste(italic("bla"), "SHV"))))
+
+amp_ec_plot_pseudo <- amp_ec %>% slice((7:19)) %>% 
+  mutate(bla="blaEC") %>%
+  ggplot(aes(x=mic, y=count, fill=bla)) + 
+  annotate("rect",
+           xmin = log2(0.125),
+           xmax = log2(12),
+           ymin = 1,
+           ymax = Inf,
+           fill = "grey",
+           alpha = 0.2) +
+  geom_col() + 
+  geom_vline(xintercept=12, col="orange", linewidth=1.5) + 
+  geom_vline(xintercept=12, linetype=2) + 
+  geom_vline(xintercept=11, linetype="dashed") + 
+  labs(subtitle=expression(italic("Escherichia coli") * " (ECOFF=8 mg/L)"), 
+       x="", y="Isolates", fill="Core beta-lactamase\n(presence assumed)") +
+  theme_bw() +
+  theme(axis.text.x = element_blank(),
+        axis.ticks.x = element_blank()) + 
+  scale_x_mic(limits = c(0.125, 512)) + 
+  scale_fill_manual(values=c("skyblue"), 
+                    labels = c(expression(paste(italic("bla"), "EC")))
+  )
+
+```
+
+# fetch E. coli geno/pheno data from EBI using AMRgen and store
+``` {r, eval=F}
+# not evaluated as depends on internet connection and EBI service response. result stored in this repo for reproducibility.
+
+# fetch phenotypes
+ec_amp_pheno_ebi <- download_ebi(
+  species = "Escherichia coli",
+  pheno_drug = "ampicillin"
+)
+
+write_tsv(ec_amp_pheno_ebi, "Ecoli_ampicillin_phenotypes_EBI_20261612.tsv")
+
+# fetch genotypes
+ec_amp_geno_ebi <- download_ebi(
+  data ="genotype",
+  species = "Escherichia coli",
+  geno_class = "BETA-LACTAM",
+  remove_dup = TRUE
+) %>% select(-id)
+
+write_tsv(ec_amp_geno_ebi, "Ecoli_betalactam_genotypes_EBI_20261612.tsv")
+```
+# read in geno/pheno data
+``` {r}
+ec_amp_pheno_ebi <- import_pheno("Ecoli_ampicillin_phenotypes_EBI_20261612.tsv", format="ebi_ftp")
+ec_amp_geno_ebi <- import_geno("Ecoli_betalactam_genotypes_EBI_20261612.tsv", format="ebi_ftp")
+```
+
+# geno/pheno data showing presence/absence of core beta-lactamase in E. coli
+``` {r}
+# merge geno & pheno data
+ec_genopheno <- ec_amp_pheno_ebi %>% 
+  left_join(
+    ec_amp_geno_ebi %>% filter(grepl("blaEC",marker)) %>% 
+      select(id, marker) %>% rename(blaEC=marker), 
+    multiple="any") %>% 
+  left_join(
+    ec_amp_geno_ebi %>% filter(!grepl("blaEC",marker)) %>% 
+      select(id, marker) %>% rename(other=marker), 
+    multiple="any") %>% 
+  mutate(bla = case_when(is.na(other) & !is.na(blaEC) ~ "blaEC only",
+                         !is.na(other) & !is.na(blaEC) ~ "blaEC + other",
+                         is.na(other) & is.na(blaEC) ~ "no bla",
+                         !is.na(other) & is.na(blaEC) ~ "other",
+                         TRUE ~ NA
+                         )) %>%
+  mutate(bla=fct_relevel(bla, 
+                         "blaEC only", "blaEC + other", 
+                         "other", "no bla")) 
+  
+# Plot observed pheno distribution, coloured by genotype
+ec_genopheno_dist <- ec_genopheno %>%
+  filter(!is.na(mic)) %>% 
+  filter(!mic %in% c("<8", ">8", ">=8", "<=8")) %>%
+  mutate(mic=str_remove_all(mic, "[<>=]")) %>%
+  count(mic, bla) %>%
+  ggplot(aes(x=mic, y=n, fill=bla)) + 
+  annotate("rect",
+           xmin = log2(0.125),
+           xmax = log2(12),
+           ymin = 1,
+           ymax = Inf,
+           fill = "grey",
+           alpha = 0.2) +
+  geom_col() + 
+  geom_vline(xintercept=12, col="orange", linewidth=1.5) + 
+  geom_vline(xintercept=12, linetype=2) + 
+  labs(subtitle=expression(italic("Escherichia coli") * " (ECOFF=8 mg/L)"),
+       x="Ampicillin MIC (mg/L)", y="Isolates", fill="Beta-lactamase\n(detected by sequencing)") +
+  scale_fill_manual(values = c(`blaEC only` = "skyblue", 
+                               `blaEC + other` = "navy", 
+                               `other bla`="black", 
+                               `no bla`="grey"), 
+                    labels = c("core only",
+                               "core + acquired",
+                               "none"
+                               )) +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 60, vjust = 1, hjust = 1)) + 
+  scale_x_mic(limits = c(0.125, 512))
+
+```
+
+# Combine panel a (ref distributions) with b (public E. coli geno/pheno data)
+``` {r}
+combined_plot <- (amp_kp_plot_pseudo + ggtitle("a. Phenotype reference distributions for ampicillin") + theme(plot.title = element_text(face = "bold"))) / amp_ec_plot_pseudo / (ec_genopheno_dist + ggtitle("b. Genotype-phenotype data for ampicillin") + theme(plot.title = element_text(face = "bold"))) + plot_layout(axes="collect") & theme(legend.justification = "left")
+```
+
+# label plots - note the positions are relative to the plotting area
+``` {r}
+combined_plot_labelled <- cowplot::ggdraw(combined_plot) +
+    cowplot::draw_label(
+        "(wildtype)",
+        x = 0.14,
+        y = 0.89,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+  cowplot::draw_label(
+        "Expected R",
+        x = 0.14,
+        y = 0.85,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "S",
+        x = 0.42,
+        y = 0.62,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    )  +
+    cowplot::draw_label(
+        "R",
+        x = 0.45,
+        y = 0.62,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "(wildtype)",
+        x = 0.14,
+        y = 0.62,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "(nonwildtype)",
+        x = 0.61,
+        y = 0.62,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "S",
+        x = 0.42,
+        y = 0.3,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    )  +
+    cowplot::draw_label(
+        "R",
+        x = 0.45,
+        y = 0.3,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "(wildtype)",
+        x = 0.14,
+        y = 0.3,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    ) +
+    cowplot::draw_label(
+        "(nonwildtype)",
+        x = 0.61,
+        y = 0.3,
+        hjust = 0,
+        vjust = 1,
+        size = 10
+    )
+
+combined_plot_labelled
+
+ggsave("Fig1_reference_distributions.pdf", width=8, height=7)
+ggsave("Fig1_reference_distributions.png", width=8, height=7)
+```
