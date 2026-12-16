@@ -106,15 +106,20 @@ ec_genopheno <- ec_amp_pheno_ebi %>%
     ec_amp_geno_ebi %>% filter(!grepl("blaEC",marker)) %>% 
       select(id, marker) %>% rename(other=marker), 
     multiple="any") %>% 
-  mutate(bla = case_when(is.na(other) & !is.na(blaEC) ~ "blaEC only",
-                         !is.na(other) & !is.na(blaEC) ~ "blaEC + other",
-                         is.na(other) & is.na(blaEC) ~ "no bla",
-                         !is.na(other) & is.na(blaEC) ~ "other",
+  mutate(bla = case_when(is.na(other) & !is.na(blaEC) ~ "core only",
+                         !is.na(other) & !is.na(blaEC) ~ "core + acquired",
+                         is.na(other) & is.na(blaEC) ~ "none",
+                         !is.na(other) & is.na(blaEC) ~ "acquired only",
                          TRUE ~ NA
                          )) %>%
   mutate(bla=fct_relevel(bla, 
-                         "blaEC only", "blaEC + other", 
-                         "other", "no bla")) 
+                         "core only", "core + acquired", "acquired only", "none")) 
+
+# number with MIC data for plot
+ec_genopheno %>% filter(!is.na(mic)) %>% filter(!mic %in% c("<8", ">8", ">=8", "<=8")) %>% nrow()
+
+# of which, number with blaEC/acquired/other
+ec_genopheno %>% filter(!is.na(mic)) %>% filter(!mic %in% c("<8", ">8", ">=8", "<=8")) %>% count(bla)
   
 # Plot observed pheno distribution, coloured by genotype
 ec_genopheno_dist <- ec_genopheno %>%
@@ -135,14 +140,10 @@ ec_genopheno_dist <- ec_genopheno %>%
   geom_vline(xintercept=12, linetype=2) + 
   labs(subtitle=expression(italic("Escherichia coli") * " (ECOFF=8 mg/L)"),
        x="Ampicillin MIC (mg/L)", y="Isolates", fill="Beta-lactamase\n(detected by sequencing)") +
-  scale_fill_manual(values = c(`blaEC only` = "skyblue", 
-                               `blaEC + other` = "navy", 
-                               `other bla`="black", 
-                               `no bla`="grey"), 
-                    labels = c("core only",
-                               "core + acquired",
-                               "none"
-                               )) +
+  scale_fill_manual(values = c(`core only` = "skyblue", 
+                               `core + acquired` = "navy",
+                               `none`="grey",
+                                `acquired only`="maroon")) +
   theme_bw() +
   theme(axis.text.x = element_text(angle = 60, vjust = 1, hjust = 1)) + 
   scale_x_mic(limits = c(0.125, 512))
