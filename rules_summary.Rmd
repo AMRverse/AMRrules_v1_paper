@@ -25,33 +25,29 @@ rules <- rules %>% mutate(org=sub("s__", "", organism)) %>% mutate(org=sub("g__"
 
 ``` {r}
 
-# number of rules = 1507
+# number of rules = 1512
 dim(rules)
 
 # species with any rules = 34
 spp <- rules %>% filter(grepl("s__", organism)) %>% pull(organism) %>% unique() 
 spp %>% length()
   
-# core gene detection rules = 475
+# core gene detection rules = 477
 core_gene_presence <- rules %>% 
   filter(`variation type`=="Gene presence detected" & `gene context`=="core" & phenotype!="nonwildtype") # remove Acineto/E. coli OXA-51/EC allelic variants of core genes encoded as core
 
 dim(core_gene_presence)
 
-# 31 species with core gene detection rules
-# this list is missing s__Legionella pneumophila which is covered by a core gene detection defined at genus level
+# 32 species with core gene detection rules
 spp_core <- core_gene_presence %>% filter(grepl("s__", organism)) %>% pull(organism) %>% unique() 
 length(spp_core)
 
-# 3 species without any core gene detection rules (but one is Legionella longbeachae which has core gene detection defined at genus level)
+# 2 species without any core gene detection rules
 spp[!spp %in% spp_core]
 ```
 
 ``` {r}
-# number of rules per outcome
-core_gene_presence %>% count(phenotype, `clinical category`)
-
-# number of unique core genes with rules (n=178)
+# number of unique core genes with rules (n=179)
 unique_core_genes <- core_gene_presence %>% count(gene, org)
 unique_core_genes %>% nrow()
 
@@ -62,12 +58,12 @@ core_gene_summary <- core_gene_presence %>%
   mutate(notR=S+I+`-`) %>% 
   mutate(mixed=if_else(R>0, if_else(notR>0, "mixed", "all R"), "no R"))
 
-# number of unique core genes with rules encoded at drug level - note one is Legionella, which covers 2 supported species
+# number of unique core genes with rules encoded at drug level
 core_gene_presence %>% filter(drug!="-") %>% count(gene) %>% nrow()
 core_gene_presence %>% filter(drug!="-") %>% count(drug) %>% nrow()
 core_gene_presence %>% filter(drug!="-") %>% count(org) %>% nrow()
 
-# number of unique core genes with rules encoded at drug class level - note one is Legionella, which covers 2 supported species
+# number of unique core genes with rules encoded at drug class level
 core_gene_presence %>% filter(`drug class`!="-") %>% count(gene) %>% nrow()
 core_gene_presence %>% filter(`drug class`!="-") %>% count(`drug class`)%>% nrow()
 core_gene_presence %>% filter(`drug class`!="-") %>% count(org) %>% nrow()

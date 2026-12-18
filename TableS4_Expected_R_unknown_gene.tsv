@@ -14,6 +14,6 @@ NMN0001	s__Neisseria meningitidis	unknown	trimethoprim	wildtype	R
 PRM0003	s__Proteus mirabilis	unknown	polymyxin B	wildtype	R
 PRM0004	s__Proteus mirabilis	unknown	colistin	wildtype	R
 STA0001	s__Staphylococcus aureus	unknown	ceftazidime	wildtype	R
-STR0001	g__Streptococcus	unknown	fusidic acid	wildtype	R
-STR0002	g__Streptococcus	unknown	ceftazidime	wildtype	R
-STR0003	g__Streptococcus	unknown	-	wildtype	R
+STR0001	s__Streptococcus pneumoniae	unknown	fusidic acid	wildtype	R
+STR0002	s__Streptococcus pneumoniae	unknown	ceftazidime	wildtype	R
+STR0003	s__Streptococcus pneumoniae	unknown	-	wildtype	R
